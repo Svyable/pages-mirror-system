@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pages Mirror System</title>
+<link rel="canonical" href="https://svyable.github.io/pages-mirror-system/">
+<style>body{font-family:system-ui,sans-serif;max-width:44rem;margin:2rem auto;padding:0 1rem;line-height:1.55}code{background:#eee;padding:.1em .3em;border-radius:.25em}</style>
+</head>
+<body>
+<h1>Pages Mirror System</h1>
+<p>Lightweight but powerful CI/CD for one GitHub Pages site at multiple URLs.</p>
+<p><strong>One canonical repo. Every other repo is a dumb mirror. Sync is 1-way.</strong>
+Edit canonical, mirrors update themselves. No PRs on mirrors, no 2-way merge, no conflicts.</p>
+<h2>Why 1-way</h2>
+<ul>
+<li>One source of truth; rollback is one revert.</li>
+<li>Sync is idempotent.</li>
+<li>2-way invites divergent histories and workflow loops.</li>
+</ul>
+<h2>Example</h2>
+<p>Canonical <code>Svyable/geek-to-me</code> mirrors to <code>Svyable/geek2me</code>.
+Full explainer, workflow templates, and config in the
+<a href="https://github.com/Svyable/pages-mirror-system">repository README</a>.</p>
+</body>
+</html>
