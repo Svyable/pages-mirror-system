@@ -1,1 +1,21 @@
-{"canonical":{"branch":"main","pages_path":"docs","repo":"Svyable/geek-to-me","url":"https://svyable.github.io/geek-to-me/"},"mirror_prs":false,"mirrors":[{"branch":"main","pages_path":"docs","repo":"Svyable/geek2me","url":"https://svyable.github.io/geek2me/"}],"sync":"one-way","token":"fine-grained PAT, mirror repos only, Contents read/write, secret MIRROR_TOKEN on canonical only"}
+{
+    "canonical": {
+        "branch": "main",
+        "pages_path": "docs",
+        "repo": "Svyable/geek-to-me",
+        "url": "https://svyable.github.io/geek-to-me/"
+    },
+    "mirror_prs": false,
+    "mirrors": [
+        {
+            "branch": "main",
+            "pages_path": "docs",
+            "repo": "Svyable/geek2me",
+            "url": "https://svyable.github.io/geek2me/"
+        }
+    ],
+    "mode": "pull (zero-secret); push mode available via templates/mirror.yml + MIRROR_TOKEN",
+    "sync": "one-way",
+    "system": "Mirrors",
+    "system_repo": "Svyable/pages-mirror-system"
+}

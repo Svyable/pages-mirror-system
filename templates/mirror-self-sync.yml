@@ -1,0 +1,73 @@
+# Mirrors — zero-secret self-sync. Copy into a MIRROR repo as
+# .github/workflows/mirror-sync.yml, plus templates/mirror-sync.sh as
+# .github/mirror-sync.sh and templates/MIRROR.md as MIRROR.md.
+# Edit CANONICAL_REPO below. No secrets: the built-in GITHUB_TOKEN can
+# write to its own repo, and canonical is fetched read-only.
+#
+# Sync + Pages deploy live in ONE job on purpose: pushes made with
+# GITHUB_TOKEN do not trigger other workflows, so a separate deploy
+# workflow would never fire after a sync. If Pages is not enabled yet,
+# the deploy steps skip cleanly and start working the moment it is.
+name: Mirror sync (canonical → this mirror)
+on:
+  schedule:
+    - cron: "17 * * * *" # hourly safety net; canonical pushes land within the hour
+  workflow_dispatch:
+    inputs:
+      deploy_only:
+        description: "Skip sync, just redeploy current mirror main to Pages"
+        type: boolean
+        default: false
+permissions:
+  contents: write # force-push mirror main (this repo only)
+  pages: write
+  id-token: write
+concurrency:
+  group: mirror-sync
+  cancel-in-progress: false
+jobs:
+  sync-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Sync from canonical (one-way)
+        id: sync
+        if: ${{ !inputs.deploy_only }}
+        env:
+          CANONICAL_REPO: "Svyable/geek-to-me"
+          CANONICAL_BRANCH: "main"
+        run: bash .github/mirror-sync.sh
+      - name: Check whether Pages is enabled yet
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/pages")
+          echo "Pages API status: ${code}"
+          if [ "$code" = "200" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::GitHub Pages not enabled yet — sync done, deploy skipped. Enable Settings → Pages → Source: GitHub Actions, then re-run this workflow."
+          fi
+      - name: Configure Pages
+        if: steps.pages.outputs.enabled == 'true' && (steps.sync.outputs.changed == 'true' || inputs.deploy_only)
+        uses: actions/configure-pages@v5
+      - name: Upload site artifact
+        if: steps.pages.outputs.enabled == 'true' && (steps.sync.outputs.changed == 'true' || inputs.deploy_only)
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - name: Deploy to GitHub Pages
+        id: deployment
+        if: steps.pages.outputs.enabled == 'true' && (steps.sync.outputs.changed == 'true' || inputs.deploy_only)
+        uses: actions/deploy-pages@v4

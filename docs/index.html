@@ -3,24 +3,44 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pages Mirror System</title>
+<title>Mirrors — one site, many URLs</title>
+<meta name="description" content="Mirrors: lightweight 1-way CI/CD for one GitHub Pages site living at multiple URLs, always in sync.">
 <link rel="canonical" href="https://svyable.github.io/pages-mirror-system/">
-<style>body{font-family:system-ui,sans-serif;max-width:44rem;margin:2rem auto;padding:0 1rem;line-height:1.55}code{background:#eee;padding:.1em .3em;border-radius:.25em}</style>
+<meta property="og:url" content="https://svyable.github.io/pages-mirror-system/">
+<style>body{font-family:system-ui,sans-serif;max-width:44rem;margin:2rem auto;padding:0 1rem;line-height:1.55}code{background:#eee;padding:.1em .3em;border-radius:.25em}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:.35em .6em;text-align:left}</style>
 </head>
 <body>
-<h1>Pages Mirror System</h1>
-<p>Lightweight but powerful CI/CD for one GitHub Pages site at multiple URLs.</p>
-<p><strong>One canonical repo. Every other repo is a dumb mirror. Sync is 1-way.</strong>
-Edit canonical, mirrors update themselves. No PRs on mirrors, no 2-way merge, no conflicts.</p>
+<h1>Mirrors</h1>
+<p><strong>One site, many URLs, always in sync.</strong> Lightweight but
+powerful CI/CD for one GitHub Pages site served from several repos.</p>
+<p><strong>One canonical repo. Every other repo is a dumb mirror. Sync is
+1-way.</strong> Edit canonical, mirrors update themselves. No PRs on
+mirrors, no 2-way merge, no conflicts, no trigger loops.</p>
 <h2>Why 1-way</h2>
 <ul>
-<li>One source of truth; rollback is one revert.</li>
-<li>Sync is idempotent.</li>
-<li>2-way invites divergent histories and workflow loops.</li>
+<li>One source of truth; rollback is one revert on canonical.</li>
+<li>Sync is idempotent and self-healing — a drifted mirror is overwritten.</li>
+<li>Exact commit history at every URL; blame and bisect agree everywhere.</li>
+<li>2-way sync invites divergent histories and workflow loops; it only earns
+its cost when editors refuse a canonical repo.</li>
 </ul>
-<h2>Example</h2>
-<p>Canonical <code>Svyable/geek-to-me</code> mirrors to <code>Svyable/geek2me</code>.
-Full explainer, workflow templates, and config in the
+<h2>Two modes</h2>
+<ul>
+<li><strong>Pull-sync (zero secrets):</strong> each mirror fetches canonical
+on a schedule and force-pushes itself to match. Built-in
+<code>GITHUB_TOKEN</code> only.</li>
+<li><strong>Push-sync (instant):</strong> canonical pushes to every mirror
+on each commit, using one fine-grained PAT scoped to mirror repos only.</li>
+</ul>
+<h2>Live instance</h2>
+<table>
+<tr><th>Role</th><th>Repo</th><th>URL</th></tr>
+<tr><td>Canonical</td><td><a href="https://github.com/Svyable/geek-to-me">Svyable/geek-to-me</a></td><td><a href="https://svyable.github.io/geek-to-me/">svyable.github.io/geek-to-me</a></td></tr>
+<tr><td>Mirror</td><td><a href="https://github.com/Svyable/geek2me">Svyable/geek2me</a></td><td><a href="https://svyable.github.io/geek2me/">svyable.github.io/geek2me</a></td></tr>
+<tr><td>System</td><td><a href="https://github.com/Svyable/pages-mirror-system">Svyable/pages-mirror-system</a></td><td><a href="https://svyable.github.io/pages-mirror-system/">svyable.github.io/pages-mirror-system</a></td></tr>
+</table>
+<p>Full explainer, workflow templates, config, security model, and rollback
+playbook in the
 <a href="https://github.com/Svyable/pages-mirror-system">repository README</a>.</p>
 </body>
 </html>

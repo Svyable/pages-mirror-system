@@ -1,12 +1,14 @@
-# Copy into the CANONICAL repo as .github/workflows/mirror.yml
-# Requires secret MIRROR_TOKEN: fine-grained PAT, mirror repos only,
-# Contents: Read and write. Mirrors run no sync workflow.
+# Mirrors Mode B (push-sync, instant). Copy into the CANONICAL repo as
+# .github/workflows/mirror.yml. Requires secret MIRROR_TOKEN: fine-grained
+# PAT scoped to ONLY the mirror repos, Contents: Read and write.
+# Mirrors hold no secrets and run no sync workflow in this mode.
+# Never trigger this on pull_request: fork PRs must not reach the secret.
 name: Mirror to Pages repos
 on:
   push:
     branches: [main]
   schedule:
-    - cron: "17 6 * * *" # daily safety net
+    - cron: "17 6 * * *" # daily safety net (self-heals a drifted mirror)
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,19 +18,36 @@ concurrency:
 jobs:
   mirror:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
+      - name: Verify site payload and links before mirroring
+        run: |
+          test -s docs/index.html
+          if grep -Eq '(src|href)="/(assets/|src/)' docs/index.html; then
+            echo "::error::root-absolute asset paths break mirror URLs; use relative base './'"
+            exit 1
+          fi
       - name: Push exact commit to each mirror
         env:
           MIRROR_TOKEN: ${{ secrets.MIRROR_TOKEN }}
           # Space-separated owner/repo list; keep in sync with mirrors.json
           MIRRORS: "Svyable/geek2me"
         run: |
+          if [ -z "${MIRROR_TOKEN}" ]; then
+            echo "::error::MIRROR_TOKEN secret is not set on canonical. Create a fine-grained PAT scoped to the mirror repos only (Contents: Read and write) and add it as an Actions secret. See pages-mirror-system/SECURITY.md."
+            exit 1
+          fi
+          # Credential helper keeps the token out of remote URLs and logs.
+          git config --global credential.helper \
+            '!f() { echo username=x-access-token; echo "password=$MIRROR_TOKEN"; }; f'
           for repo in $MIRRORS; do
             echo "Mirroring $GITHUB_SHA -> $repo"
-            git push --force \
-              "https://x-access-token:${MIRROR_TOKEN}@github.com/${repo}.git" \
-              HEAD:refs/heads/main
+            git push --force "https://github.com/${repo}.git" HEAD:refs/heads/main
+            remote_sha=$(git ls-remote "https://github.com/${repo}.git" refs/heads/main | cut -f1)
+            test "$remote_sha" = "$GITHUB_SHA" || { echo "::error::$repo main is $remote_sha, expected $GITHUB_SHA"; exit 1; }
+            echo "$repo verified at $remote_sha"
           done
